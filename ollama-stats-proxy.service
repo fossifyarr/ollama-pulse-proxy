@@ -1,0 +1,15 @@
+[Unit]
+Description=Ollama Pulse Stats Reverse Proxy
+After=network-online.target ollama.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /opt/ollama-stats-proxy/ollama_stats_proxy.py --listen-host 0.0.0.0 --listen-port 11434 --upstream http://127.0.0.1:11435 --state-file /var/lib/ollama-stats-proxy/stats.json
+Restart=always
+RestartSec=3
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

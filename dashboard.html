@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080d16">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Ollama Pulse">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="256x256" href="/icon-256.png">
+  <link rel="apple-touch-icon" href="/icon-512.png">
+  <title>Ollama Pulse — Local AI Telemetry</title>
+  <style>
+    :root {
+      --bg: #080d16;
+      --surface: #0f1726;
+      --surface-2: #152035;
+      --border: rgba(56, 189, 248, 0.16);
+      --border-strong: rgba(56, 189, 248, 0.36);
+      --text: #e6eef9;
+      --muted: #8ea3c2;
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --violet: #a78bfa;
+      --radius: 14px;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      background:
+        radial-gradient(1100px 520px at 15% -10%, rgba(56, 189, 248, 0.12), transparent 60%),
+        radial-gradient(900px 460px at 90% 0%, rgba(167, 139, 250, 0.08), transparent 55%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: calc(16px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) calc(36px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left));
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+      background: rgba(15, 23, 38, 0.85);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-mark {
+      width: 46px;
+      height: 46px;
+      border-radius: 13px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      padding: 6px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.18), rgba(52, 211, 153, 0.16));
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.15);
+    }
+
+    .brand-mark img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.18rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 3px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .dot.ok { background: var(--emerald); box-shadow: 0 0 10px var(--emerald); }
+    .dot.busy { background: var(--cyan); box-shadow: 0 0 12px var(--cyan); animation: pulse 1.2s infinite; }
+    .dot.err { background: var(--rose); box-shadow: 0 0 10px var(--rose); }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.45); opacity: 0.65; }
+    }
+
+    select, button {
+      font: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 13px;
+      min-height: 38px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    select:hover, button:hover {
+      border-color: var(--border-strong);
+      background: #1b2944;
+    }
+
+    button.danger {
+      color: #fecdd3;
+      border-color: rgba(251, 113, 133, 0.35);
+    }
+    button.danger:hover {
+      background: rgba(251, 113, 133, 0.16);
+      border-color: rgba(251, 113, 133, 0.65);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .card {
+      min-width: 0;
+      max-width: 100%;
+      background: rgba(15, 23, 38, 0.9);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .card-value {
+      margin-top: 6px;
+      font-size: 1.75rem;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .card-value.sm {
+      font-size: 1.15rem;
+      line-height: 1.3;
+    }
+
+    .card-sub {
+      margin-top: 6px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      background: rgba(56, 189, 248, 0.11);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+    }
+    .tag.ok { background: rgba(52, 211, 153, 0.12); color: var(--emerald); border-color: rgba(52, 211, 153, 0.25); }
+    .tag.warn { background: rgba(251, 191, 36, 0.12); color: var(--amber); border-color: rgba(251, 191, 36, 0.25); }
+    .tag.err { background: rgba(251, 113, 133, 0.12); color: var(--rose); border-color: rgba(251, 113, 133, 0.25); }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .spark-wrap {
+      width: 100%;
+      height: 120px;
+      background: rgba(8, 13, 22, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    svg.spark {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--cyan), var(--emerald));
+      transition: width 0.25s ease;
+    }
+
+    .table-wrap {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      white-space: nowrap;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 700;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    .empty {
+      color: var(--muted);
+      font-size: 0.86rem;
+      padding: 14px 0;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .alert-banner {
+      display: none;
+      margin-bottom: 16px;
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(251, 113, 133, 0.45);
+      background: rgba(251, 113, 133, 0.12);
+      color: #fecdd3;
+      font-size: 0.88rem;
+    }
+    .alert-banner.visible { display: block; }
+    .alert-banner strong { color: #ffe4e6; }
+
+    .progress-fill.warn { background: linear-gradient(90deg, var(--amber), var(--rose)); }
+    .progress-fill.violet { background: linear-gradient(90deg, var(--violet), var(--cyan)); }
+
+    tr.clickable { cursor: pointer; }
+    tr.clickable:hover td { background: rgba(56, 189, 248, 0.06); }
+
+    .preview-cell {
+      max-width: 240px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--muted);
+    }
+
+    dialog.inspector {
+      width: min(860px, 94vw);
+      max-height: 88vh;
+      padding: 0;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      background: #0d1524;
+      color: var(--text);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    dialog.inspector::backdrop {
+      background: rgba(4, 8, 15, 0.72);
+      backdrop-filter: blur(4px);
+    }
+    .dlg-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .dlg-body {
+      padding: 16px 18px 20px;
+      overflow-y: auto;
+      max-height: calc(88vh - 64px);
+      display: grid;
+      gap: 14px;
+    }
+    .msg-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #080d16;
+      overflow: hidden;
+    }
+    .msg-box-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .msg-box pre {
+      margin: 0;
+      padding: 12px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.83rem;
+      line-height: 1.5;
+      color: var(--text);
+      max-height: 320px;
+      overflow-y: auto;
+    }
+
+    @media (max-width: 720px) {
+      .container { padding: calc(12px + env(safe-area-inset-top)) 12px calc(28px + env(safe-area-inset-bottom)); }
+      .two-col { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+      header { padding: 14px; }
+      .controls { width: 100%; justify-content: flex-start; }
+      .controls select, .controls button { flex: 1 1 auto; min-height: 42px; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .card { padding: 12px 13px; }
+      .card-value { font-size: 1.38rem; }
+      .card-wide-mobile { grid-column: 1 / -1; }
+      th, td { white-space: normal; word-break: break-word; padding: 7px 6px; font-size: 0.78rem; }
+      dialog.inspector { width: 96vw; max-height: 92vh; }
+      /* Card-style recent requests on narrow phones */
+      #recent-table thead { display: none; }
+      #recent-table, #recent-table tbody, #recent-table tr, #recent-table td {
+        display: block;
+        width: 100%;
+      }
+      #recent-table tr.clickable {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--surface-2);
+        padding: 10px 12px;
+        margin-bottom: 10px;
+      }
+      #recent-table td {
+        border: none;
+        padding: 3px 0;
+        white-space: normal;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+      }
+      #recent-table td::before {
+        content: attr(data-label);
+        color: var(--muted);
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        flex-shrink: 0;
+      }
+      #recent-table td.preview-cell {
+        max-width: 100%;
+        display: block;
+      }
+      #recent-table td.preview-cell::before {
+        display: block;
+        margin-bottom: 2px;
+      }
+      #recent-table td:last-child {
+        margin-top: 4px;
+        justify-content: flex-end;
+      }
+      #recent-table td:last-child::before { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="brand-mark"><img src="/icon-256.png" alt="Ollama"></div>
+        <div>
+          <h1>Ollama Pulse</h1>
+          <div class="brand-sub">
+            <span>Local AI</span>
+            <span>&bull;</span>
+            <span>Ollama <strong id="hdr-version">--</strong></span>
+            <span>&bull;</span>
+            <span>Proxy v<strong id="hdr-proxy-ver">--</strong></span>
+            <span>&bull;</span>
+            <span>Uptime <strong id="hdr-uptime">--</strong></span>
+            <span>&bull;</span>
+            <span>Updated <strong id="hdr-updated">--</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <span class="pill" id="status-pill">
+          <span class="dot" id="status-dot"></span>
+          <span id="status-text">Connecting...</span>
+        </span>
+        <select id="poll-interval" aria-label="Refresh interval">
+          <option value="1000">1s live</option>
+          <option value="2000" selected>2s live</option>
+          <option value="5000">5s live</option>
+          <option value="0">Paused</option>
+        </select>
+        <button type="button" id="btn-install" style="display: none;">Install App</button>
+        <button type="button" id="btn-refresh">Refresh</button>
+        <button type="button" class="danger" id="btn-reset">Reset Stats</button>
+      </div>
+    </header>
+
+    <div id="error-banner" class="alert-banner">
+      <strong>Last Upstream Error:</strong> <span id="error-banner-text"></span>
+    </div>
+
+    <section class="kpi-grid" style="margin-bottom: 14px;">
+      <div class="card">
+        <div class="card-label">CPU Usage</div>
+        <div class="card-value" id="sys-cpu">--%</div>
+        <div class="card-sub" id="sys-cpu-sub">Load -- &bull; -- cores</div>
+        <div class="progress-track"><div class="progress-fill" id="sys-cpu-bar" style="width: 0%"></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Memory (RAM)</div>
+        <div class="card-value" id="sys-mem">--%</div>
+        <div class="card-sub" id="sys-mem-sub">-- / -- GiB &bull; -- GiB free</div>
+        <div class="progress-track"><div class="progress-fill" id="sys-mem-bar" style="width: 0%"></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">GPU Utilization</div>
+        <div class="card-value" id="sys-gpu-util">--</div>
+        <div class="card-sub" id="sys-gpu-name">Checking GPU...</div>
+        <div class="progress-track"><div class="progress-fill violet" id="sys-gpu-bar" style="width: 0%"></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">GPU VRAM &amp; Thermals</div>
+        <div class="card-value" id="sys-gpu-vram">--</div>
+        <div class="card-sub" id="sys-gpu-thermals">Temp -- &bull; Power --</div>
+        <div class="progress-track"><div class="progress-fill violet" id="sys-gpu-vram-bar" style="width: 0%"></div></div>
+      </div>
+    </section>
+
+    <section class="kpi-grid">
+      <div class="card">
+        <div class="card-label">In-Flight Requests</div>
+        <div class="card-value" id="kpi-inflight">0</div>
+        <div class="card-sub" id="kpi-inflight-sub">Idle</div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Total Requests</div>
+        <div class="card-value" id="kpi-total-req">0</div>
+        <div class="card-sub">
+          <span class="tag" id="kpi-rpm">0 req/min</span>
+          <span class="tag ok" id="kpi-success">0 ok</span>
+          <span class="tag err" id="kpi-errors">0 err</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Average Latency</div>
+        <div class="card-value" id="kpi-avg-lat">--</div>
+        <div class="card-sub" id="kpi-lat-sub">Overall -- &bull; P95 --</div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Avg Tokens / Sec</div>
+        <div class="card-value" id="kpi-tok-s">--</div>
+        <div class="card-sub" id="kpi-tok-sub">Prompt -- &bull; Last --</div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Avg Time to First Token</div>
+        <div class="card-value" id="kpi-ttft">--</div>
+        <div class="card-sub" id="kpi-ttft-sub">Overall -- &bull; Last --</div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Total Tokens</div>
+        <div class="card-value" id="kpi-tokens">0</div>
+        <div class="card-sub" id="kpi-tokens-sub">Eval 0 &bull; Prompt 0</div>
+      </div>
+
+      <div class="card card-wide-mobile">
+        <div class="card-label">Current Model</div>
+        <div class="card-value sm mono" id="kpi-model">Idle</div>
+        <div class="card-sub" id="kpi-model-sub">No model loaded in memory</div>
+      </div>
+
+      <div class="card card-wide-mobile">
+        <div class="card-label">VRAM / Memory</div>
+        <div class="card-value" id="kpi-vram">0.00 GiB</div>
+        <div class="card-sub" id="kpi-vram-sub">Context -- &bull; Installed 0</div>
+        <div class="progress-track"><div class="progress-fill" id="vram-bar" style="width: 0%"></div></div>
+      </div>
+    </section>
+
+    <section class="two-col">
+      <div class="card">
+        <div class="section-header">
+          <h2 class="section-title">Latency Trend (ms)</h2>
+          <span class="tag" id="chart-lat-latest">-- ms</span>
+        </div>
+        <div class="spark-wrap">
+          <svg class="spark" id="chart-latency" viewBox="0 0 500 120" preserveAspectRatio="none"></svg>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-header">
+          <h2 class="section-title">Throughput Trend (tok/s)</h2>
+          <span class="tag ok" id="chart-tok-latest">-- tok/s</span>
+        </div>
+        <div class="spark-wrap">
+          <svg class="spark" id="chart-toks" viewBox="0 0 500 120" preserveAspectRatio="none"></svg>
+        </div>
+      </div>
+    </section>
+
+    <section class="two-col">
+      <div class="card">
+        <div class="section-header">
+          <h2 class="section-title">Endpoint Breakdown</h2>
+          <span class="tag" id="breakdown-window">Rolling 50</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <tbody>
+              <tr><th>Chat (/api/chat, /v1/chat)</th><td class="mono" id="bd-chat">0</td></tr>
+              <tr><th>Generate (/api/generate)</th><td class="mono" id="bd-gen">0</td></tr>
+              <tr><th>Embeddings (/api/embed*)</th><td class="mono" id="bd-embed">0</td></tr>
+              <tr><th>Other Workload Calls</th><td class="mono" id="bd-other">0</td></tr>
+              <tr><th>Monitoring Polls (Excluded)</th><td class="mono" id="bd-poll">0</td></tr>
+              <tr><th>Avg Tokens / Inference Req</th><td class="mono" id="bd-avg-tok">0</td></tr>
+              <tr><th>Error Rate</th><td class="mono" id="bd-err-rate">0%</td></tr>
+              <tr><th>Last Error</th><td class="mono" id="bd-last-err">None</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-header">
+          <h2 class="section-title">Models (Loaded &amp; Installed)</h2>
+          <span class="tag ok" id="models-count">0 installed</span>
+        </div>
+        <div id="models-loaded-wrap"></div>
+        <div class="table-wrap" style="margin-top: 10px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Installed Model</th>
+                <th>Params</th>
+                <th>Quant</th>
+                <th>Size</th>
+              </tr>
+            </thead>
+            <tbody id="models-installed-body">
+              <tr><td colspan="4" class="empty">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" style="margin-bottom: 18px;">
+      <div class="section-header">
+        <h2 class="section-title">Active In-Flight Requests</h2>
+        <span class="tag" id="active-count-tag">0 active</span>
+      </div>
+      <div class="table-wrap">
+        <table id="recent-table">
+          <thead>
+            <tr>
+              <th>Endpoint</th>
+              <th>Model</th>
+              <th>Elapsed</th>
+            </tr>
+          </thead>
+          <tbody id="active-body">
+            <tr><td colspan="3" class="empty">No active inference requests right now.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-header">
+        <h2 class="section-title">Recent Requests</h2>
+        <span class="tag" id="recent-count-tag">0 logged</span>
+      </div>
+      <div class="table-wrap">
+        <table id="recent-table">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Endpoint</th>
+              <th>Model</th>
+              <th>Status</th>
+              <th>Latency</th>
+              <th>TTFT</th>
+              <th>Speed</th>
+              <th>Tokens</th>
+              <th>Prompt</th>
+              <th>Response / Error</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="recent-body">
+            <tr><td colspan="10" class="empty">No completed workload requests yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <dialog id="inspect-dialog" class="inspector">
+    <div class="dlg-head">
+      <div>
+        <strong id="dlg-title">Request Details</strong>
+        <div class="brand-sub" id="dlg-meta"></div>
+      </div>
+      <button type="button" id="dlg-close">Close</button>
+    </div>
+    <div class="dlg-body">
+      <div class="msg-box" id="dlg-prompt-wrap">
+        <div class="msg-box-head">
+          <span>Prompt</span>
+          <button type="button" id="dlg-copy-prompt">Copy</button>
+        </div>
+        <pre id="dlg-prompt"></pre>
+      </div>
+      <div class="msg-box" id="dlg-thinking-wrap" style="display: none;">
+        <div class="msg-box-head">
+          <span>Thinking</span>
+          <button type="button" id="dlg-copy-thinking">Copy</button>
+        </div>
+        <pre id="dlg-thinking"></pre>
+      </div>
+      <div class="msg-box" id="dlg-response-wrap">
+        <div class="msg-box-head">
+          <span id="dlg-response-label">Response</span>
+          <button type="button" id="dlg-copy-response">Copy</button>
+        </div>
+        <pre id="dlg-response"></pre>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    const GiB = 1024 ** 3;
+    const latencyHistory = [];
+    const toksHistory = [];
+    const MAX_POINTS = 40;
+    let timerId = null;
+    let latestRecent = [];
+
+    function fmtNum(v, digits = 1) {
+      if (v === null || v === undefined || Number.isNaN(Number(v))) return "--";
+      return Number(v).toFixed(digits);
+    }
+
+    function fmtUptime(sec) {
+      const s = Number(sec || 0);
+      const d = Math.floor(s / 86400);
+      const h = Math.floor((s % 86400) / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const rem = s % 60;
+      if (d > 0) return `${d}d ${h}h ${m}m`;
+      if (h > 0) return `${h}h ${m}m ${rem}s`;
+      if (m > 0) return `${m}m ${rem}s`;
+      return `${rem}s`;
+    }
+
+    function esc(text) {
+      const div = document.createElement("div");
+      div.textContent = text == null ? "" : String(text);
+      return div.innerHTML;
+    }
+
+    function renderSparkline(svgId, data, strokeColor, fillColor) {
+      const svg = document.getElementById(svgId);
+      if (!svg) return;
+      if (!data.length) {
+        svg.innerHTML = "";
+        return;
+      }
+      const w = 500;
+      const h = 120;
+      const pad = 10;
+      const max = Math.max(...data, 1);
+      const min = Math.min(...data, 0);
+      const span = Math.max(max - min, 1);
+
+      const pts = data.map((val, idx) => {
+        const x = data.length === 1 ? w : (idx / (data.length - 1)) * w;
+        const y = h - pad - ((val - min) / span) * (h - pad * 2);
+        return [x, y];
+      });
+
+      const line = pts.map(([x, y], i) => `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+      const area = `${line} L${w},${h} L0,${h} Z`;
+
+      svg.innerHTML = `
+        <path d="${area}" fill="${fillColor}" />
+        <path d="${line}" fill="none" stroke="${strokeColor}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+      `;
+    }
+
+    async function fetchJson(path) {
+      const res = await fetch(path, { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    }
+
+    function updateModels(psData, tagsData) {
+      const loaded = Array.isArray(psData?.models) ? psData.models : [];
+      const installed = Array.isArray(tagsData?.models) ? tagsData.models : [];
+
+      const modelEl = document.getElementById("kpi-model");
+      const modelSubEl = document.getElementById("kpi-model-sub");
+      const vramEl = document.getElementById("kpi-vram");
+      const vramSubEl = document.getElementById("kpi-vram-sub");
+      const vramBar = document.getElementById("vram-bar");
+
+      const totalVram = loaded.reduce((acc, m) => acc + Number(m.size_vram || 0), 0);
+      const totalMem = loaded.reduce((acc, m) => acc + Number(m.size || 0), 0);
+
+      if (loaded.length > 0) {
+        const primary = loaded[0];
+        const d = primary.details || {};
+        modelEl.textContent = loaded.map((m) => m.name || m.model).join(", ");
+        modelSubEl.textContent = [
+          d.family,
+          d.parameter_size,
+          d.quantization_level,
+        ].filter(Boolean).join(" • ") || "Loaded in memory";
+        vramSubEl.textContent = `Context ${primary.context_length || "--"} • Installed ${installed.length}`;
+        const pct = totalMem > 0 ? Math.min(100, Math.round((totalVram / totalMem) * 100)) : 100;
+        vramBar.style.width = `${pct}%`;
+      } else {
+        modelEl.textContent = "Idle";
+        modelSubEl.textContent = "No model loaded in memory";
+        vramSubEl.textContent = `Context -- • Installed ${installed.length}`;
+        vramBar.style.width = "0%";
+      }
+      vramEl.textContent = `${(totalVram / GiB).toFixed(2)} GiB`;
+
+      const loadedWrap = document.getElementById("models-loaded-wrap");
+      if (loaded.length === 0) {
+        loadedWrap.innerHTML = `<div class="empty">No models currently loaded in VRAM/RAM.</div>`;
+      } else {
+        loadedWrap.innerHTML = loaded.map((m) => {
+          const d = m.details || {};
+          const vramG = (Number(m.size_vram || 0) / GiB).toFixed(2);
+          const memG = (Number(m.size || 0) / GiB).toFixed(2);
+          return `
+            <div style="padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface-2); margin-bottom:8px;">
+              <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; align-items:center;">
+                <strong class="mono" style="min-width:0; overflow-wrap:anywhere;">${esc(m.name || m.model)}</strong>
+                <span class="tag ok">${vramG} / ${memG} GiB VRAM</span>
+              </div>
+              <div class="card-sub">
+                <span>${esc(d.parameter_size || "--")}</span>
+                <span>&bull;</span>
+                <span>${esc(d.quantization_level || "--")}</span>
+                <span>&bull;</span>
+                <span>ctx ${esc(m.context_length || "--")}</span>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      document.getElementById("models-count").textContent = `${installed.length} installed`;
+      const tbody = document.getElementById("models-installed-body");
+      if (!installed.length) {
+        tbody.innerHTML = `<tr><td colspan="4" class="empty">No installed models reported.</td></tr>`;
+      } else {
+        tbody.innerHTML = installed.map((m) => {
+          const d = m.details || {};
+          return `
+            <tr>
+              <td class="mono">${esc(m.name || m.model)}</td>
+              <td>${esc(d.parameter_size || "--")}</td>
+              <td>${esc(d.quantization_level || "--")}</td>
+              <td class="mono">${(Number(m.size || 0) / GiB).toFixed(2)} GiB</td>
+            </tr>
+          `;
+        }).join("");
+      }
+    }
+
+    function updateSystem(sys) {
+      if (!sys || typeof sys !== "object") return;
+
+      const cpuPct = sys.cpu_percent;
+      document.getElementById("sys-cpu").textContent = cpuPct != null ? `${fmtNum(cpuPct, 1)}%` : "--%";
+      document.getElementById("sys-cpu-sub").textContent =
+        `Load ${fmtNum(sys.load_1m, 2)} / ${fmtNum(sys.load_5m, 2)} • ${sys.cpu_cores || "--"} cores`;
+      const cpuBar = document.getElementById("sys-cpu-bar");
+      cpuBar.style.width = `${Math.min(100, Math.max(0, Number(cpuPct || 0)))}%`;
+      cpuBar.className = `progress-fill ${Number(cpuPct || 0) >= 85 ? "warn" : ""}`;
+
+      const memPct = Number(sys.memory_percent || 0);
+      document.getElementById("sys-mem").textContent = `${fmtNum(memPct, 1)}%`;
+      document.getElementById("sys-mem-sub").textContent =
+        `${fmtNum(sys.memory_used_gib, 2)} / ${fmtNum(sys.memory_total_gib, 2)} GiB • ${fmtNum(sys.memory_available_gib, 2)} GiB free`;
+      const memBar = document.getElementById("sys-mem-bar");
+      memBar.style.width = `${Math.min(100, Math.max(0, memPct))}%`;
+      memBar.className = `progress-fill ${memPct >= 85 ? "warn" : ""}`;
+
+      if (sys.gpu_available) {
+        const gpuUtil = Number(sys.gpu_utilization_percent || 0);
+        document.getElementById("sys-gpu-util").textContent =
+          sys.gpu_utilization_percent != null ? `${fmtNum(gpuUtil, 0)}%` : "Active";
+        document.getElementById("sys-gpu-name").textContent =
+          sys.gpu_count > 1 ? `${sys.gpu_name} (+${sys.gpu_count - 1})` : (sys.gpu_name || "GPU Detected");
+        document.getElementById("sys-gpu-bar").style.width = `${Math.min(100, Math.max(0, gpuUtil))}%`;
+
+        const vramUsed = sys.gpu_memory_used_mib;
+        const vramTotal = sys.gpu_memory_total_mib;
+        const vramPct = Number(sys.gpu_memory_percent || 0);
+        document.getElementById("sys-gpu-vram").textContent =
+          vramUsed != null && vramTotal != null
+            ? `${(vramUsed / 1024).toFixed(2)} / ${(vramTotal / 1024).toFixed(2)} GiB`
+            : "Detected";
+        const tempStr = sys.gpu_temperature_c != null ? `${fmtNum(sys.gpu_temperature_c, 0)}°C` : "--";
+        const pwrStr = sys.gpu_power_w != null ? `${fmtNum(sys.gpu_power_w, 1)}W` : "--";
+        document.getElementById("sys-gpu-thermals").textContent = `Temp ${tempStr} • Power ${pwrStr}`;
+        document.getElementById("sys-gpu-vram-bar").style.width = `${Math.min(100, Math.max(0, vramPct))}%`;
+      } else {
+        document.getElementById("sys-gpu-util").textContent = "N/A";
+        document.getElementById("sys-gpu-name").textContent = "No GPU detected (CPU/RAM mode)";
+        document.getElementById("sys-gpu-bar").style.width = "0%";
+        document.getElementById("sys-gpu-vram").textContent = "N/A";
+        document.getElementById("sys-gpu-thermals").textContent = "Temp -- • Power --";
+        document.getElementById("sys-gpu-vram-bar").style.width = "0%";
+      }
+    }
+
+    function updateStats(stats) {
+      updateSystem(stats.system);
+      const banner = document.getElementById("error-banner");
+      const bannerText = document.getElementById("error-banner-text");
+      if (stats.last_error && Number(stats.last_status || 0) >= 400) {
+        bannerText.textContent = `${stats.last_error} (${stats.last_endpoint || ""})`;
+        banner.classList.add("visible");
+      } else {
+        banner.classList.remove("visible");
+      }
+      const inFlight = Number(stats.in_flight_requests || 0);
+      const dot = document.getElementById("status-dot");
+      const statusText = document.getElementById("status-text");
+
+      if (inFlight > 0) {
+        dot.className = "dot busy";
+        statusText.textContent = `Running (${inFlight} active)`;
+      } else {
+        dot.className = "dot ok";
+        statusText.textContent = "Online";
+      }
+
+      document.getElementById("hdr-proxy-ver").textContent = stats.proxy_version || "--";
+      document.getElementById("hdr-uptime").textContent = fmtUptime(stats.uptime_seconds);
+      document.getElementById("hdr-updated").textContent = new Date().toLocaleTimeString();
+
+      document.getElementById("kpi-inflight").textContent = String(inFlight);
+      document.getElementById("kpi-inflight-sub").textContent =
+        inFlight > 0 ? "Inference currently streaming/running" : "No active requests";
+
+      document.getElementById("kpi-total-req").textContent = String(stats.total_requests || 0);
+      document.getElementById("kpi-rpm").textContent = `${fmtNum(stats.requests_per_minute, 1)} req/min`;
+      document.getElementById("kpi-success").textContent = `${stats.success_requests || 0} ok`;
+      document.getElementById("kpi-errors").textContent = `${stats.error_count || 0} err`;
+
+      const rollLat = stats.rolling_avg_latency_ms ?? stats.avg_latency_ms;
+      document.getElementById("kpi-avg-lat").textContent = `${fmtNum(rollLat, 1)} ms`;
+      document.getElementById("kpi-lat-sub").textContent =
+        `Overall ${fmtNum(stats.avg_latency_ms, 1)} ms • P95 ${fmtNum(stats.p95_latency_ms, 1)} ms`;
+
+      const rollTok = stats.rolling_avg_tokens_per_sec ?? stats.avg_tokens_per_sec;
+      document.getElementById("kpi-tok-s").textContent = `${fmtNum(rollTok, 1)} tok/s`;
+      document.getElementById("kpi-tok-sub").textContent =
+        `Prompt ${fmtNum(stats.avg_prompt_eval_tok_s, 1)} tok/s • Last ${fmtNum(stats.last_tokens_per_sec, 1)}`;
+
+      const rollTtft = stats.rolling_avg_ttft_ms ?? stats.avg_ttft_ms;
+      document.getElementById("kpi-ttft").textContent = `${fmtNum(rollTtft, 1)} ms`;
+      document.getElementById("kpi-ttft-sub").textContent =
+        `Overall ${fmtNum(stats.avg_ttft_ms, 1)} ms • Last ${fmtNum(stats.last_ttft_ms, 1)} ms`;
+
+      document.getElementById("kpi-tokens").textContent = String(stats.total_tokens || 0);
+      document.getElementById("kpi-tokens-sub").textContent =
+        `Eval ${stats.total_eval_tokens || 0} • Prompt ${stats.total_prompt_tokens || 0}`;
+
+      document.getElementById("breakdown-window").textContent = `Rolling ${stats.rolling_window_size || 50}`;
+      document.getElementById("bd-chat").textContent = String(stats.chat_requests || 0);
+      document.getElementById("bd-gen").textContent = String(stats.generate_requests || 0);
+      document.getElementById("bd-embed").textContent = String(stats.embed_requests || 0);
+      document.getElementById("bd-other").textContent = String(stats.other_requests || 0);
+      document.getElementById("bd-poll").textContent = String(stats.poll_requests || 0);
+      document.getElementById("bd-avg-tok").textContent = fmtNum(stats.avg_tokens_per_request, 1);
+      document.getElementById("bd-err-rate").textContent = `${fmtNum(stats.error_rate_pct, 2)}%`;
+      document.getElementById("bd-last-err").textContent = stats.last_error || "None";
+
+      const recent = Array.isArray(stats.recent_requests) ? stats.recent_requests : [];
+      if (recent.length > 0) {
+        const asc = [...recent].reverse();
+        const lats = asc.map((r) => Number(r.latency_ms || 0)).slice(-MAX_POINTS);
+        const toks = asc.map((r) => Number(r.tokens_per_sec || 0)).slice(-MAX_POINTS);
+        renderSparkline("chart-latency", lats, "#38bdf8", "rgba(56, 189, 248, 0.16)");
+        renderSparkline("chart-toks", toks, "#34d399", "rgba(52, 211, 153, 0.16)");
+        document.getElementById("chart-lat-latest").textContent = `${fmtNum(lats[lats.length - 1], 1)} ms`;
+        document.getElementById("chart-tok-latest").textContent = `${fmtNum(toks[toks.length - 1], 1)} tok/s`;
+      } else {
+        latencyHistory.push(Number(rollLat || 0));
+        toksHistory.push(Number(rollTok || 0));
+        if (latencyHistory.length > MAX_POINTS) latencyHistory.shift();
+        if (toksHistory.length > MAX_POINTS) toksHistory.shift();
+        renderSparkline("chart-latency", latencyHistory, "#38bdf8", "rgba(56, 189, 248, 0.16)");
+        renderSparkline("chart-toks", toksHistory, "#34d399", "rgba(52, 211, 153, 0.16)");
+        document.getElementById("chart-lat-latest").textContent = `${fmtNum(rollLat, 1)} ms`;
+        document.getElementById("chart-tok-latest").textContent = `${fmtNum(rollTok, 1)} tok/s`;
+      }
+
+      const active = Array.isArray(stats.active_requests) ? stats.active_requests : [];
+      document.getElementById("active-count-tag").textContent = `${active.length} active`;
+      const activeBody = document.getElementById("active-body");
+      if (!active.length) {
+        activeBody.innerHTML = `<tr><td colspan="3" class="empty">No active inference requests right now.</td></tr>`;
+      } else {
+        activeBody.innerHTML = active.map((a) => `
+          <tr>
+            <td class="mono">${esc(a.endpoint)}</td>
+            <td class="mono">${esc(a.model || "--")}</td>
+            <td class="mono">${fmtNum(a.elapsed_ms, 0)} ms</td>
+          </tr>
+        `).join("");
+      }
+
+      latestRecent = recent;
+      document.getElementById("recent-count-tag").textContent = `${recent.length} logged`;
+      const recentBody = document.getElementById("recent-body");
+      if (!recent.length) {
+        recentBody.innerHTML = `<tr><td colspan="10" class="empty">No completed workload requests yet.</td></tr>`;
+      } else {
+        recentBody.innerHTML = recent.map((r, idx) => {
+          const ok = !r.error && Number(r.status) < 400;
+          const timeStr = r.timestamp ? new Date(r.timestamp).toLocaleTimeString() : "--";
+          const totalTok = Number(r.eval_tokens || 0) + Number(r.prompt_tokens || 0);
+          const promptPreview = r.prompt ? r.prompt.replace(/\s+/g, " ") : "--";
+          const respPreview = r.error ? r.error : (r.response ? r.response.replace(/\s+/g, " ") : "OK");
+          return `
+            <tr class="clickable" data-idx="${idx}">
+              <td class="mono" data-label="Time">${esc(timeStr)}</td>
+              <td class="mono" data-label="Endpoint">${esc(r.endpoint)}</td>
+              <td class="mono" data-label="Model">${esc(r.model || "--")}</td>
+              <td data-label="Status"><span class="tag ${ok ? "ok" : "err"}">${esc(r.status)}</span></td>
+              <td class="mono" data-label="Latency">${fmtNum(r.latency_ms, 1)} ms</td>
+              <td class="mono" data-label="TTFT">${r.ttft_ms != null ? `${fmtNum(r.ttft_ms, 1)} ms` : "--"}</td>
+              <td class="mono" data-label="Speed">${r.tokens_per_sec != null ? `${fmtNum(r.tokens_per_sec, 1)} tok/s` : "--"}</td>
+              <td class="mono" data-label="Tokens">${totalTok}</td>
+              <td class="mono preview-cell" data-label="Prompt" title="${esc(r.prompt || "")}">${esc(promptPreview)}</td>
+              <td class="mono preview-cell" data-label="${ok ? "Response" : "Error"}" style="color: ${ok ? "var(--text)" : "#fda4af"};" title="${esc(r.error || r.response || "")}">${esc(respPreview)}</td>
+              <td><button type="button" data-idx="${idx}">View</button></td>
+            </tr>
+          `;
+        }).join("");
+      }
+    }
+
+    function openInspector(idx) {
+      const r = latestRecent[idx];
+      if (!r) return;
+      const dlg = document.getElementById("inspect-dialog");
+      document.getElementById("dlg-title").textContent = `${r.endpoint} • ${r.model || "unknown"}`;
+      const meta = [
+        r.timestamp ? new Date(r.timestamp).toLocaleString() : "--",
+        `Status ${r.status}`,
+        `${fmtNum(r.latency_ms, 1)} ms`,
+        r.tokens_per_sec != null ? `${fmtNum(r.tokens_per_sec, 1)} tok/s` : null,
+        `Eval ${r.eval_tokens || 0} / Prompt ${r.prompt_tokens || 0} tok`,
+      ].filter(Boolean).join(" • ");
+      document.getElementById("dlg-meta").textContent = meta;
+
+      document.getElementById("dlg-prompt").textContent = r.prompt || "(No prompt text captured)";
+      const thinkWrap = document.getElementById("dlg-thinking-wrap");
+      if (r.thinking) {
+        document.getElementById("dlg-thinking").textContent = r.thinking;
+        thinkWrap.style.display = "block";
+      } else {
+        thinkWrap.style.display = "none";
+      }
+      const respLabel = document.getElementById("dlg-response-label");
+      const respEl = document.getElementById("dlg-response");
+      if (r.error) {
+        respLabel.textContent = "Error";
+        respEl.textContent = r.response ? `${r.error}\n\n${r.response}` : r.error;
+        respEl.style.color = "#fda4af";
+      } else {
+        respLabel.textContent = "Response";
+        respEl.textContent = r.response || "(No response text captured)";
+        respEl.style.color = "var(--text)";
+      }
+      dlg.showModal();
+    }
+
+    async function refreshAll() {
+      try {
+        const [stats, ps, tags, ver] = await Promise.all([
+          fetchJson("/stats"),
+          fetchJson("/api/ps").catch(() => ({ models: [] })),
+          fetchJson("/api/tags").catch(() => ({ models: [] })),
+          fetchJson("/api/version").catch(() => ({ version: "--" })),
+        ]);
+        document.getElementById("hdr-version").textContent = ver.version || "--";
+        updateStats(stats);
+        updateModels(ps, tags);
+      } catch (err) {
+        document.getElementById("status-dot").className = "dot err";
+        document.getElementById("status-text").textContent = `Offline (${err.message})`;
+      }
+    }
+
+    function schedulePolling() {
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+      const ms = Number(document.getElementById("poll-interval").value);
+      if (ms > 0) {
+        timerId = setInterval(refreshAll, ms);
+      }
+    }
+
+    document.getElementById("recent-body").addEventListener("click", (ev) => {
+      const target = ev.target.closest("[data-idx]");
+      if (target) openInspector(Number(target.dataset.idx));
+    });
+    const dlg = document.getElementById("inspect-dialog");
+    document.getElementById("dlg-close").addEventListener("click", () => dlg.close());
+    dlg.addEventListener("click", (ev) => {
+      if (ev.target === dlg) dlg.close();
+    });
+    const copyFrom = async (btnId, preId) => {
+      const btn = document.getElementById(btnId);
+      const txt = document.getElementById(preId).textContent || "";
+      try {
+        await navigator.clipboard.writeText(txt);
+        const orig = btn.textContent;
+        btn.textContent = "Copied";
+        setTimeout(() => { btn.textContent = orig; }, 1200);
+      } catch (_) {}
+    };
+    document.getElementById("dlg-copy-prompt").addEventListener("click", () => copyFrom("dlg-copy-prompt", "dlg-prompt"));
+    document.getElementById("dlg-copy-thinking").addEventListener("click", () => copyFrom("dlg-copy-thinking", "dlg-thinking"));
+    document.getElementById("dlg-copy-response").addEventListener("click", () => copyFrom("dlg-copy-response", "dlg-response"));
+
+    document.getElementById("poll-interval").addEventListener("change", schedulePolling);
+    document.getElementById("btn-refresh").addEventListener("click", refreshAll);
+    document.getElementById("btn-reset").addEventListener("click", async () => {
+      if (!confirm("Reset all accumulated Ollama proxy stats?")) return;
+      await fetch("/stats/reset", { method: "POST" });
+      latencyHistory.length = 0;
+      toksHistory.length = 0;
+      await refreshAll();
+    });
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+
+    let deferredInstallPrompt = null;
+    const installBtn = document.getElementById("btn-install");
+    window.addEventListener("beforeinstallprompt", (ev) => {
+      ev.preventDefault();
+      deferredInstallPrompt = ev;
+      installBtn.style.display = "inline-flex";
+    });
+    installBtn.addEventListener("click", async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      installBtn.style.display = "none";
+    });
+
+    refreshAll();
+    schedulePolling();
+  </script>
+</body>
+</html>
